@@ -57,7 +57,7 @@ export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
 
 export interface Banner {
   id: string;
-  title: string;
+  title: string | null;
   subtitle: string | null;
   ctaLabel: string | null;
   href: string | null;
@@ -67,18 +67,20 @@ export interface Banner {
   isActive: boolean;
   startsAt: string | null;
   endsAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface BannerInput {
-  title: string;
+  title: string | null;
   subtitle: string | null;
   ctaLabel: string | null;
   href: string | null;
   placement: BannerPlacement;
-  orderNo: number;
+  orderNo?: number;
   isActive: boolean;
-  startsAt: string | null;
-  endsAt: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
   image?: File | null;
   removeImage?: boolean;
 }
@@ -87,8 +89,12 @@ export const bannersApi = {
   list: (signal?: AbortSignal) => apiRequest<Banner[]>("/admin/banners", { signal }),
   create: ({ image, ...fields }: BannerInput) =>
     apiRequest<Banner>("/admin/banners", { method: "POST", body: toForm(fields, { key: "image", value: image ?? null }) }),
-  update: (id: string, { image, ...fields }: BannerInput) =>
+  update: (id: string, { image, ...fields }: Partial<BannerInput>) =>
     apiRequest<Banner>(`/admin/banners/${id}`, { method: "PATCH", body: toForm(fields, { key: "image", value: image ?? null }) }),
+  toggle: (id: string, isActive: boolean) =>
+    apiRequest<Banner>(`/admin/banners/${id}`, { method: "PATCH", body: { isActive } }),
+  reorder: (ids: string[]) =>
+    apiRequest<Banner[]>("/admin/banners/reorder", { method: "PATCH", body: { ids } }),
   remove: (id: string) => apiRequest<null>(`/admin/banners/${id}`, { method: "DELETE" }),
 };
 
